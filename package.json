@@ -1,10 +1,13 @@
 {
   "name": "dsh-gemini-web",
-  "version": "0.3.6",
+  "version": "0.4.0",
   "description": "Gemini 网页端（gemini.google.com）接入 DeepSeek Harness：设置里一键免粘贴登录，插件托管反代内核并注册 gemini-web provider",
   "type": "module",
   "license": "MIT",
   "main": "./lib/index.js",
+  "scripts": {
+    "test": "node --test"
+  },
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
