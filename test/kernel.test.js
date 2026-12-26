@@ -5,22 +5,40 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import {
+  KERNEL_VERSION,
   compareKernelVersion,
   downloadKernel,
   kernelDownloadMarkerPath,
   parseKernelChecksums,
   readKernelDownloadMarker,
+  shouldSkipKernelInstall,
   verifyKernelSha256,
   writeKernelDownloadMarker
 } from '../lib/kernel.js'
 
-const VERSION = 'v4.34.1'
-const ASSET = 'gemini-web2api-go_v4.34.1_windows_amd64.exe'
+const VERSION = 'v4.37.0'
+const ASSET = 'gemini-web2api-go_v4.37.0_windows_amd64.exe'
+
+test('KERNEL_VERSION 回退值对齐 v4.37.0 自编译修复版', () => {
+  assert.equal(KERNEL_VERSION, 'v4.37.0')
+})
+
+test('shouldSkipKernelInstall 只跳过未显式 force 的同版本覆盖', () => {
+  const sameVersion = { installedVersion: 'v4.37.0', targetVersion: 'v4.37.0' }
+  assert.equal(shouldSkipKernelInstall(sameVersion), true)
+  assert.equal(shouldSkipKernelInstall({ ...sameVersion, force: false }), true)
+  assert.equal(shouldSkipKernelInstall({ ...sameVersion, force: 'true' }), true)
+  assert.equal(shouldSkipKernelInstall({ ...sameVersion, force: true }), false)
+  assert.equal(shouldSkipKernelInstall({ installedVersion: 'v4.34.1', targetVersion: 'v4.37.0' }), false)
+  assert.equal(shouldSkipKernelInstall({ installedVersion: 'v4.37.0', targetVersion: 'v4.34.1' }), false)
+  assert.equal(shouldSkipKernelInstall({ installedVersion: '', targetVersion: 'v4.37.0' }), false)
+  assert.equal(shouldSkipKernelInstall({ installedVersion: 'v4.37.0', targetVersion: '' }), false)
+})
 
 test('compareKernelVersion 按数字段比较', () => {
   assert.ok(compareKernelVersion('v4.10.0', 'v4.9.0') > 0)
-  assert.ok(compareKernelVersion('v4.32.0', 'v4.34.1') < 0)
-  assert.equal(compareKernelVersion('v4.34.1', 'v4.34.1'), 0)
+  assert.ok(compareKernelVersion('v4.32.0', 'v4.37.0') < 0)
+  assert.equal(compareKernelVersion('v4.37.0', 'v4.37.0'), 0)
 })
 
 test('parseKernelChecksums 解析 SHA256SUMS.txt 的两种格式', () => {
@@ -29,10 +47,10 @@ test('parseKernelChecksums 解析 SHA256SUMS.txt 的两种格式', () => {
   const checksums = parseKernelChecksums([
     '# generated',
     `${hashA}  ${ASSET}`,
-    `${hashB} *gemini-web2api-go_v4.34.1_linux_amd64`
+    `${hashB} *gemini-web2api-go_v4.37.0_linux_amd64`
   ].join('\n'))
   assert.equal(checksums.get(ASSET), hashA)
-  assert.equal(checksums.get('gemini-web2api-go_v4.34.1_linux_amd64'), hashB.toLowerCase())
+  assert.equal(checksums.get('gemini-web2api-go_v4.37.0_linux_amd64'), hashB.toLowerCase())
   assert.equal(checksums.size, 2)
 })
 

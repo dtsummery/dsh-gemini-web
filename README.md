@@ -2,7 +2,7 @@
 
 把 **Google Gemini 网页端（gemini.google.com）** 接进 DeepSeek Harness：在 DSH 设置里点一下「登录 Google」即可完成登录，插件自动把登录态写入内置反代内核，并注册原生 `gemini-web` provider。不需要手工跑程序、不需要复制粘贴 cookie。
 
-内核版本对齐 **gemini-web2api-go v4.34.1**。模型目录以 4 系列为基础：`gemini-4-hydrogen`、`gemini-4-carbon`（旧名 `gemini-4-argon`）、`gemini-4-neon`（旧名 `gemini-3.1-pro`），并保留 3.6–3.8 Flash / 3.5 Flash Lite 等旧名。**思考档不再作为独立模型勾选项**，而是在会话窗口的模型菜单里选择 Low / Medium / High；具体可用档位由内核真实模型决定。
+内核版本对齐 **gemini-web2api-go v4.37.0**（离线回退值）。模型目录以 4 系列为基础：`gemini-4-hydrogen`、`gemini-4-carbon`（旧名 `gemini-4-argon`）、`gemini-4-neon`（旧名 `gemini-3.1-pro`），并保留 3.6–3.8 Flash / 3.5 Flash Lite 等旧名。**思考档不再作为独立模型勾选项**，而是在会话窗口的模型菜单里选择 Low / Medium / High；具体可用档位由内核真实模型决定。
 
 图片输入已接入：DSH 消息里的图片会通过附件服务读取请求版本字节，转成 OpenAI `image_url` data URL 交给内核；被 DSH offload 的图片仍以 `[图片]` 占位。
 
@@ -103,13 +103,15 @@ dsh plugin --profile web add github:dtsummery/dsh-gemini-web
 - 下载过程流式计算 SHA-256，校验失败会删除 `.part`，并保留 `${内核路径}.download.json` 标记。
 - 成功替换并写完 `.version` 后才删除下载标记。`.part` 和标记都不会被当成可用内核。
 - 下载失败不会自动重试。设置页会提示「上次内核下载未完成」，并提供 **复制下载地址**：校验和可用时会同时复制 `SHA-256: ...`；若界面提示「校验和获取失败」，说明只有 URL 是可用的，必须到 release 页面自行核对校验值。
+- **防覆盖保护（0.4.1）**：目标版本与已安装或运行中的内核版本相同、且请求未显式传 `force: true` 时，安装接口直接返回 `{ ok:false, skipped:true, current, version, message }`（HTTP 200），**不取校验和、不停止内核、不下载、不覆盖文件**；设置页会按普通提示显示跳过原因，不当作请求失败。这样做是因为上游 v4.37.0 正式版不包含 #183 / #176 / #182 / #158 的修复，推荐保留本机已安装的 v4.37.0 自编译修复版。
+- 确需用官方 v4.37.0 覆盖修复版时，必须显式调用安装接口并传 `{"force":true}`；此时仍走完整的 SHA-256 校验、停内核、下载校验与重启流程。设置页的「下载 / 更新内核」默认不传 `force`，因此不会静默覆盖同版本内核。
 - 也可以直接手动下载：
 
 ```text
 https://github.com/zexadev/gemini-web2api-go/releases
 ```
 
-选择对应平台的 `gemini-web2api-go_v4.34.1_windows_amd64.exe`（其他平台按资产名），核对 release 的 `SHA256SUMS.txt` 后再放到设置里的内核路径。
+选择对应平台的 `gemini-web2api-go_v4.37.0_windows_amd64.exe`（其他平台按资产名），核对 release 的 `SHA256SUMS.txt` 后再放到设置里的内核路径。
 
 ## 排障
 
